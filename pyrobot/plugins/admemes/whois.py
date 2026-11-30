@@ -1,6 +1,7 @@
 """Get info about the replied user
 Syntax: .whois"""
 
+import html
 from io import BytesIO
 from time import time
 from datetime import datetime
@@ -94,7 +95,7 @@ async def who_is(client: Client, message: Message):
     message_out_str = ""
 
     if isinstance(from_user, User):
-        civacofner = (first_name or "").replace("<", "&lt;").replace("&", "&amp;")
+        civacofner = html.escape(first_name or "", quote=False)
         message_out_str += (
             "<b>Name:</b> "
             f"<a href='tg://user?id={from_user.id}'>{civacofner}</a>"
