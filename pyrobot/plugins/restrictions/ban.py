@@ -35,17 +35,22 @@ async def temp_ban_user(_, message):
     if not len(message.command) > 1:
         return
 
-    user_id, user_first_name, _ = extract_user(message)
-
-    until_date_val = extract_time(message.command[1])
+    # the time string is the last argument:
+    # ".tban 2h" (in reply) or ".tban @user 2h"
+    time_string = message.command[-1]
+    until_date_val = extract_time(time_string)
     if until_date_val is None:
         await message.reply_text(
             (
                 "അസാധുവായ സമയ തരം വ്യക്തമാക്കി. "
                 "പ്രതീക്ഷിച്ചതു m, h, or d, കിട്ടിയത്: {}"
-            ).format(message.command[1][-1])
+            ).format(time_string[-1])
         )
         return
+
+    user_id, user_first_name, _ = extract_user(
+        message, skip_args=(time_string,)
+    )
 
     try:
         await message.chat.ban_member(user_id=user_id, until_date=until_date_val)
