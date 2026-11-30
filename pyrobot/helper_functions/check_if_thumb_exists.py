@@ -23,7 +23,8 @@ async def is_thumb_image_exists(file_name: str):
         if metadata.has("duration"):
             duration = metadata.get("duration").seconds
         # get a random TTL from the duration
-        ttl = str(random.randint(0, duration - 1))
+        # (a zero duration video would make randint(0, -1) raise ValueError)
+        ttl = str(random.randint(0, duration - 1)) if duration > 0 else "0"
         #
         thumb_image_path = gen_tg_thumbnail(await take_screen_shot(file_name, ttl))
     else:
@@ -54,16 +55,14 @@ async def take_screen_shot(file_name: str, ttl: str) -> str:
 def gen_tg_thumbnail(downloaded_file_name: str) -> str:
     # https://stackoverflow.com/a/21669827/4723940
     Image.open(downloaded_file_name).convert("RGB").save(downloaded_file_name)
-    metadata = extractMetadata(createParser(downloaded_file_name))
-    height = 0
-    if metadata.has("height"):
-        height = metadata.get("height")
     # resize image
     # ref: https://t.me/PyrogramChat/44663
     img = Image.open(downloaded_file_name)
     # https://stackoverflow.com/a/37631799/4723940
-    # img.thumbnail((320, 320))
-    img.resize((320, height))
+    # PIL.Image.resize returns a new image, it does not modify in place;
+    # use thumbnail() so the resize actually happens,
+    # keeping the aspect ratio and within Telegram's 320x320 limit
+    img.thumbnail((320, 320))
     img.save(downloaded_file_name, "JPEG")
     # https://pillow.readthedocs.io/en/3.1.x/reference/Image.html#create-thumbnails
     return downloaded_file_name
