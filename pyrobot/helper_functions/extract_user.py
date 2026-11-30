@@ -6,13 +6,21 @@ from typing import Tuple, Union
 from pyrogram.enums import MessageEntityType
 
 
-def extract_user(message: Message) -> Tuple[int, str, Union[Chat, User]]:
-    """extracts the user from a message"""
+def extract_user(
+    message: Message,
+    skip_args: Tuple[str, ...] = ()
+) -> Tuple[int, str, Union[Chat, User]]:
+    """extracts the user from a message.
+
+    skip_args: command arguments that are not a user
+    (for example the time string of the tban / tmute commands)"""
     user_id = None
     user_first_name = None
     aviyal = None
 
-    if len(message.command) > 1:
+    command = [c for c in message.command if c not in skip_args]
+
+    if len(command) > 1:
         if (
             len(message.entities) > 1 and
             message.entities[1].type == MessageEntityType.TEXT_MENTION
@@ -24,7 +32,7 @@ def extract_user(message: Message) -> Tuple[int, str, Union[Chat, User]]:
             user_first_name = required_entity.user.first_name
             aviyal = required_entity.user
         else:
-            user_id = message.command[1]
+            user_id = command[1]
             # don't want to make a request -_-
             user_first_name = user_id
             aviyal = True
